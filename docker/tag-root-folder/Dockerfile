@@ -24,6 +24,11 @@ RUN dotnet publish src/NzbDrone.Console/Radarr.Console.csproj \
 
 # Keep LinuxServer's container entry point, PUID/PGID handling, and OS dependencies.
 FROM linuxserver/radarr@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7
-RUN rm -rf /app/radarr/bin
+RUN rm -rf /app/radarr/bin \
+    && printf '%s\n' 'UpdateMethod=docker' 'Branch=master' \
+       'PackageVersion=7.0.3.10918-tag-root-folder' \
+       'PackageAuthor=[quivalen/Radarr](https://github.com/quivalen/Radarr)' \
+       > /app/radarr/package_info
 COPY --from=backend /publish/ /app/radarr/bin/
 COPY --from=frontend /source/_output/UI/ /app/radarr/bin/UI/
+COPY LICENSE /app/radarr/bin/

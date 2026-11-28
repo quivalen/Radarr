@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FluentAssertions;
 using Moq;
@@ -50,7 +51,7 @@ namespace NzbDrone.Core.Test.RootFolderTests
         {
             Mocker.GetMock<IRootFolderRepository>()
                 .Setup(repository => repository.All())
-                .Returns(new RootFolder[0]);
+                .Returns(Array.Empty<RootFolder>());
 
             Subject.FindFailure(new HashSet<int> { 1 }, @"C:\media\virtual\Title".AsOsAgnostic()).Should().NotBeNull();
         }
