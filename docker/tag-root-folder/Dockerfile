@@ -17,10 +17,13 @@ COPY src/ src/
 RUN dotnet test src/NzbDrone.Core.Test/Radarr.Core.Test.csproj \
       -p:SolutionDir=/source/src/ -p:RuntimeIdentifiers=linux-x64 \
       --filter 'FullyQualifiedName~RootFolderTests|FullyQualifiedName~AutoTagging|FullyQualifiedName~CleanupUnusedTagsFixture'
-RUN dotnet publish src/NzbDrone.Console/Radarr.Console.csproj \
-      -c Release -f net10.0 -r linux-musl-x64 --self-contained true -o /publish \
-      -p:SolutionDir=/source/src/ -p:RuntimeIdentifiers=linux-musl-x64 \
-      -p:AssemblyVersion=7.0.3.10918 -p:SentryUploadSymbols=false
+# The console loads the Posix assembly dynamically, outside its project references.
+RUN set -e; for project in Mono Console; do \
+      dotnet publish "src/NzbDrone.${project}/Radarr.${project}.csproj" \
+        -c Release -f net10.0 -r linux-musl-x64 --self-contained true -o /publish \
+        -p:SolutionDir=/source/src/ -p:RuntimeIdentifiers=linux-musl-x64 \
+        -p:AssemblyVersion=7.0.3.10918 -p:SentryUploadSymbols=false; \
+    done
 
 # Keep LinuxServer's container entry point, PUID/PGID handling, and OS dependencies.
 FROM linuxserver/radarr@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7
