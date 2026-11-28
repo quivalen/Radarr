@@ -16,7 +16,7 @@ function TagDetailsModal({
   ...otherProps
 }: TagDetailsModalProps) {
   return (
-    <Modal size={sizes.SMALL} isOpen={isOpen} onModalClose={onModalClose}>
+    <Modal size={sizes.MEDIUM} isOpen={isOpen} onModalClose={onModalClose}>
       <TagDetailsModalContent {...otherProps} onModalClose={onModalClose} />
     </Modal>
   );

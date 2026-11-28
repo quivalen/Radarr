@@ -4,18 +4,23 @@ import { createSelector } from 'reselect';
 import ModelBase from 'App/ModelBase';
 import AppState from 'App/State/AppState';
 import FieldSet from 'Components/FieldSet';
+import Form from 'Components/Form/Form';
+import FormGroup from 'Components/Form/FormGroup';
+import FormInputGroup from 'Components/Form/FormInputGroup';
+import FormLabel from 'Components/Form/FormLabel';
 import Label from 'Components/Label';
 import Button from 'Components/Link/Button';
+import SpinnerErrorButton from 'Components/Link/SpinnerErrorButton';
 import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
-import { kinds } from 'Helpers/Props';
+import { inputTypes, kinds, sizes } from 'Helpers/Props';
 import createAllMoviesSelector from 'Store/Selectors/createAllMoviesSelector';
 import translate from 'Utilities/String/translate';
 import TagDetailsDelayProfile from './TagDetailsDelayProfile';
-import TagRootFolder from './TagRootFolder';
 import styles from './TagDetailsModalContent.css';
+import useTagRootFolder from './useTagRootFolder';
 
 function findMatchingItems<T extends ModelBase>(ids: number[], items: T[]) {
   return items.filter((s) => {
@@ -138,12 +143,42 @@ function TagDetailsModalContent({
     )
   );
 
+  const {
+    tag,
+    value,
+    options,
+    hasChanges,
+    isSaving,
+    errors,
+    selectRootFolder,
+    save,
+  } = useTagRootFolder(tagId);
+
   return (
     <ModalContent onModalClose={onModalClose}>
       <ModalHeader>{translate('TagDetails', { label })}</ModalHeader>
 
       <ModalBody>
-        <TagRootFolder tagId={tagId} />
+        {tag && (
+          <Form>
+            <FormGroup>
+              <FormLabel size={sizes.SMALL}>
+                {translate('RequiredRootFolder')}
+              </FormLabel>
+
+              <FormInputGroup
+                type={inputTypes.SELECT}
+                name="requiredRootFolderId"
+                value={value}
+                values={options}
+                isDisabled={isSaving}
+                helpText={translate('TagRootFolderHelpText')}
+                errors={errors}
+                onChange={({ value: rootId }) => selectRootFolder(Number(rootId))}
+              />
+            </FormGroup>
+          </Form>
+        )}
 
         {!isTagUsed && <div>{translate('TagIsNotUsedAndCanBeDeleted')}</div>}
 
@@ -266,6 +301,16 @@ function TagDetailsModalContent({
         </Button>
 
         <Button onPress={onModalClose}>{translate('Close')}</Button>
+
+        <SpinnerErrorButton
+          kind={kinds.PRIMARY}
+          isDisabled={!tag || !hasChanges}
+          isSpinning={isSaving}
+          error={errors[0]?.message}
+          onPress={save}
+        >
+          {translate('Save')}
+        </SpinnerErrorButton>
       </ModalFooter>
     </ModalContent>
   );
