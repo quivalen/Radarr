@@ -12,6 +12,7 @@ using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Movies.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.RomanNumerals;
+using NzbDrone.Core.Tags;
 
 namespace NzbDrone.Core.Movies
 {
@@ -59,6 +60,7 @@ namespace NzbDrone.Core.Movies
         private readonly IEventAggregator _eventAggregator;
         private readonly IBuildMoviePaths _moviePathBuilder;
         private readonly IAutoTaggingService _autoTaggingService;
+        private readonly TagRootFolderValidator _tagRootFolderValidator;
         private readonly Logger _logger;
 
         public MovieService(IMovieRepository movieRepository,
@@ -66,13 +68,15 @@ namespace NzbDrone.Core.Movies
                             IConfigService configService,
                             IBuildMoviePaths moviePathBuilder,
                             IAutoTaggingService autoTaggingService,
-                            Logger logger)
+                            Logger logger,
+                            TagRootFolderValidator tagRootFolderValidator)
         {
             _movieRepository = movieRepository;
             _eventAggregator = eventAggregator;
             _configService = configService;
             _moviePathBuilder = moviePathBuilder;
             _autoTaggingService = autoTaggingService;
+            _tagRootFolderValidator = tagRootFolderValidator;
             _logger = logger;
         }
 
@@ -318,7 +322,7 @@ namespace NzbDrone.Core.Movies
 
             foreach (var tag in changes.TagsToAdd)
             {
-                if (!movie.Tags.Contains(tag))
+                if (!movie.Tags.Contains(tag) && _tagRootFolderValidator.FindFailure(new HashSet<int> { tag }, movie.Path) == null)
                 {
                     movie.Tags.Add(tag);
                     tagsAdded.Add(tag);

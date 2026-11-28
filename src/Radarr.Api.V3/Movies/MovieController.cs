@@ -20,6 +20,7 @@ using NzbDrone.Core.Movies.Events;
 using NzbDrone.Core.Movies.Translations;
 using NzbDrone.Core.MovieStats;
 using NzbDrone.Core.RootFolders;
+using NzbDrone.Core.Tags;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 using NzbDrone.SignalR;
@@ -67,7 +68,8 @@ namespace Radarr.Api.V3.Movies
                            SystemFolderValidator systemFolderValidator,
                            QualityProfileExistsValidator qualityProfileExistsValidator,
                            RootFolderExistsValidator rootFolderExistsValidator,
-                           MovieFolderAsRootFolderValidator movieFolderAsRootFolderValidator)
+                           MovieFolderAsRootFolderValidator movieFolderAsRootFolderValidator,
+                           TagRootFolderValidator tagRootFolderValidator)
             : base(signalRBroadcaster)
         {
             _moviesService = moviesService;
@@ -104,6 +106,16 @@ namespace Radarr.Api.V3.Movies
             PutValidator.RuleFor(s => s.Path).Cascade(CascadeMode.Stop)
                 .NotEmpty()
                 .IsValidPath();
+
+            PutValidator.RuleFor(s => s).Custom((movie, context) =>
+            {
+                var failure = tagRootFolderValidator.FindFailure(movie.Tags, movie.Path);
+                if (failure != null)
+                {
+                    failure.PropertyName = nameof(MovieResource.Path);
+                    context.AddFailure(failure);
+                }
+            });
 
             SharedValidator.RuleFor(s => s.QualityProfileId).Cascade(CascadeMode.Stop)
                 .ValidId()

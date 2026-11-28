@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using FluentValidation;
+using FluentValidation.Results;
 using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.AutoTagging.Specifications;
 using NzbDrone.Core.Datastore;
@@ -11,6 +13,7 @@ using NzbDrone.Core.Movies;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Profiles.Delay;
 using NzbDrone.Core.Profiles.Releases;
+using NzbDrone.Core.RootFolders;
 
 namespace NzbDrone.Core.Tags
 {
@@ -39,6 +42,7 @@ namespace NzbDrone.Core.Tags
         private readonly IIndexerFactory _indexerService;
         private readonly IAutoTaggingService _autoTaggingService;
         private readonly IDownloadClientFactory _downloadClientFactory;
+        private readonly IRootFolderRepository _rootFolders;
 
         public TagService(ITagRepository repo,
                           IEventAggregator eventAggregator,
@@ -49,7 +53,8 @@ namespace NzbDrone.Core.Tags
                           IMovieService movieService,
                           IIndexerFactory indexerService,
                           IAutoTaggingService autoTaggingService,
-                          IDownloadClientFactory downloadClientFactory)
+                          IDownloadClientFactory downloadClientFactory,
+                          IRootFolderRepository rootFolders)
         {
             _repo = repo;
             _eventAggregator = eventAggregator;
@@ -61,6 +66,7 @@ namespace NzbDrone.Core.Tags
             _indexerService = indexerService;
             _autoTaggingService = autoTaggingService;
             _downloadClientFactory = downloadClientFactory;
+            _rootFolders = rootFolders;
         }
 
         public Tag GetTag(int tagId)
@@ -161,6 +167,7 @@ namespace NzbDrone.Core.Tags
             }
 
             tag.Label = tag.Label.ToLowerInvariant();
+            tag.RequiredRootFolderId = ValidateRequiredRootFolder(tag);
 
             _repo.Insert(tag);
             _eventAggregator.PublishEvent(new TagsUpdatedEvent());
@@ -171,11 +178,40 @@ namespace NzbDrone.Core.Tags
         public Tag Update(Tag tag)
         {
             tag.Label = tag.Label.ToLowerInvariant();
+            tag.RequiredRootFolderId = tag.RequiredRootFolderId.HasValue
+                ? ValidateRequiredRootFolder(tag)
+                : _repo.Get(tag.Id).RequiredRootFolderId;
 
             _repo.Update(tag);
             _eventAggregator.PublishEvent(new TagsUpdatedEvent());
 
             return tag;
+        }
+
+        private int? ValidateRequiredRootFolder(Tag tag)
+        {
+            if (tag.RequiredRootFolderId is null or 0)
+            {
+                return null;
+            }
+
+            var root = _rootFolders.All().SingleOrDefault(folder => folder.Id == tag.RequiredRootFolderId);
+            if (root == null)
+            {
+                throw new ValidationException(new[] { new ValidationFailure(nameof(Tag.RequiredRootFolderId), "Select a configured root folder.") });
+            }
+
+            if (tag.Id > 0)
+            {
+                var paths = _movieService.AllMoviePaths();
+                var taggedMovieIds = _movieService.AllMovieTags().Where(movie => movie.Value.Contains(tag.Id)).Select(movie => movie.Key);
+                if (taggedMovieIds.Any(id => paths.TryGetValue(id, out var path) && !TagRootFolderValidator.Matches(root.Path, path)))
+                {
+                    throw new ValidationException(new[] { new ValidationFailure(nameof(Tag.RequiredRootFolderId), "Some movies with this tag are outside the selected root folder. Change their root or remove the tag first.") });
+                }
+            }
+
+            return root.Id;
         }
 
         public void Delete(int tagId)

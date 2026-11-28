@@ -14,6 +14,7 @@ import { kinds } from 'Helpers/Props';
 import createAllMoviesSelector from 'Store/Selectors/createAllMoviesSelector';
 import translate from 'Utilities/String/translate';
 import TagDetailsDelayProfile from './TagDetailsDelayProfile';
+import TagRootFolder from './TagRootFolder';
 import styles from './TagDetailsModalContent.css';
 
 function findMatchingItems<T extends ModelBase>(ids: number[], items: T[]) {
@@ -56,6 +57,7 @@ function createMatchingItemSelector<T extends ModelBase>(
 }
 
 export interface TagDetailsModalContentProps {
+  tagId: number;
   label: string;
   isTagUsed: boolean;
   delayProfileIds: number[];
@@ -71,6 +73,7 @@ export interface TagDetailsModalContentProps {
 }
 
 function TagDetailsModalContent({
+  tagId,
   label,
   isTagUsed,
   delayProfileIds = [],
@@ -140,6 +143,8 @@ function TagDetailsModalContent({
       <ModalHeader>{translate('TagDetails', { label })}</ModalHeader>
 
       <ModalBody>
+        <TagRootFolder tagId={tagId} />
+
         {!isTagUsed && <div>{translate('TagIsNotUsedAndCanBeDeleted')}</div>}
 
         {movies.length ? (

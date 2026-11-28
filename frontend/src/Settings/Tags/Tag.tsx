@@ -124,6 +124,7 @@ function Tag({ id, label }: TagProps) {
       {!isTagUsed && <div>{translate('NoLinks')}</div>}
 
       <TagDetailsModal
+        tagId={id}
         label={label}
         isTagUsed={isTagUsed}
         movieIds={movieIds}
