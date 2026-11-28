@@ -26,6 +26,7 @@ def check_api(container):
 
     config = ET.fromstring(docker("exec", container, "cat", "/config/config.xml"))
     api_key = config.findtext("ApiKey")
+    docker("exec", container, "s6-setuidgid", "abc", "/app/radarr/bin/ffprobe", "-version")
 
     def request(method, path, body=None, expected=200):
         req = urllib.request.Request(

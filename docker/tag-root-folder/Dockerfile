@@ -33,5 +33,6 @@ RUN rm -rf /app/radarr/bin \
        'PackageAuthor=[quivalen/Radarr](https://github.com/quivalen/Radarr)' \
        > /app/radarr/package_info
 COPY --from=backend /publish/ /app/radarr/bin/
+RUN chmod 0755 /app/radarr/bin/ffprobe
 COPY --from=frontend /source/_output/UI/ /app/radarr/bin/UI/
 COPY LICENSE /app/radarr/bin/
